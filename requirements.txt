@@ -1,0 +1,13 @@
+langchain
+langchain-core
+langchain-community
+langchain-openai
+langgraph
+
+openai
+
+python-dotenv
+
+pydantic
+
+Pillow
