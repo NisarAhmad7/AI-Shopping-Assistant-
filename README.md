@@ -1,6 +1,10 @@
 # 🛒 AI Shopping Assistant
 
 An intelligent AI-powered Shopping Assistant built with **LangGraph**, **LangChain**, and **LLMs**. The assistant helps users discover products, search by natural language, analyze uploaded product images, retrieve customer ratings, and place orders through a tool-based agent workflow backed by a SQLite product database.
+## Deploy with HuggingFace Space
+```bash
+https://huggingface.co/spaces/NisarZamani7/AI-Shopping-Assistant
+```
 
 ## Architecture
 
