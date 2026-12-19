@@ -1,7 +1,9 @@
+
 import base64
 import json
 import os
 import sqlite3
+import logging
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -12,13 +14,17 @@ from langchain_groq import ChatGroq
 
 from reviews_api import get_product_rating
 
+
+logger = logging.getLogger(__name__)
+
 load_dotenv()
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "store.db")
 
+logger.info("Initializing shopping agent.")
+
 llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
 vision_llm = ChatGroq(model="qwen/qwen3.6-27b", temperature=0)
-
 
 
 # Tools
@@ -32,41 +38,60 @@ def search_products(query: str, max_price: Optional[float] = None, is_organic: O
     Returns a JSON array of matching products, each with: id, name, category, price,
     description, is_organic.
     """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+    logger.info(
+        "Product search started. Organic filter: %s, maximum price: %s",
+        is_organic,
+        max_price,
+    )
 
-    sql = "SELECT id, name, category, price, description, is_organic FROM products WHERE 1=1"
-    params: list = []
+    conn = None
 
-    if query:
-        sql += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
-        like = f"%{query}%"
-        params.extend([like, like, like])
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
 
-    if max_price is not None:
-        sql += " AND price <= ?"
-        params.append(max_price)
+        sql = "SELECT id, name, category, price, description, is_organic FROM products WHERE 1=1"
+        params: list = []
 
-    if is_organic is not None:
-        sql += " AND is_organic = ?"
-        params.append(1 if is_organic else 0)
+        if query:
+            sql += " AND (name LIKE ? OR description LIKE ? OR category LIKE ?)"
+            like = f"%{query}%"
+            params.extend([like, like, like])
 
-    cursor.execute(sql, params)
-    rows = cursor.fetchall()
-    conn.close()
+        if max_price is not None:
+            sql += " AND price <= ?"
+            params.append(max_price)
 
-    products = [
-        {
-            "id":          row[0],
-            "name":        row[1],
-            "category":    row[2],
-            "price":       row[3],
-            "description": row[4],
-            "is_organic":  bool(row[5]),
-        }
-        for row in rows
-    ]
-    return json.dumps(products)
+        if is_organic is not None:
+            sql += " AND is_organic = ?"
+            params.append(1 if is_organic else 0)
+
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
+
+        products = [
+            {
+                "id": row[0],
+                "name": row[1],
+                "category": row[2],
+                "price": row[3],
+                "description": row[4],
+                "is_organic": bool(row[5]),
+            }
+            for row in rows
+        ]
+
+        logger.info("Product search completed. Results found: %d", len(products))
+
+        return json.dumps(products)
+
+    except sqlite3.Error:
+        logger.exception("Database error occurred during product search.")
+        raise
+
+    finally:
+        if conn:
+            conn.close()
 
 
 @tool
@@ -75,8 +100,18 @@ def get_rating(product_id: int) -> str:
     Get the average customer rating and total review count for a product by its ID.
     Returns a JSON object with: product_id, average_rating, review_count.
     """
-    result = get_product_rating(product_id)
-    return json.dumps(result)
+    logger.info("Retrieving customer rating for product ID: %s", product_id)
+
+    try:
+        result = get_product_rating(product_id)
+
+        logger.info("Customer rating retrieved for product ID: %s", product_id)
+
+        return json.dumps(result)
+
+    except Exception:
+        logger.exception("Failed to retrieve rating for product ID: %s", product_id)
+        raise
 
 
 @tool
@@ -85,28 +120,52 @@ def checkout(product_id: int) -> str:
     Place an order for the given product ID. Saves the order to the database and returns
     a confirmation message with the order ID, product name, and price.
     """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("SELECT name, price FROM products WHERE id = ?", (product_id,))
-    row = cursor.fetchone()
+    logger.info("Checkout process started for product ID: %s", product_id)
 
-    if not row:
-        conn.close()
-        return f"Error: product with ID {product_id} not found."
+    conn = None
 
-    name, price = row
-    cursor.execute(
-        "INSERT INTO orders (product_id, product_name, price) VALUES (?, ?, ?)",
-        (product_id, name, price),
-    )
-    order_id = cursor.lastrowid
-    conn.commit()
-    conn.close()
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
 
-    return (
-        f"Order #{order_id} confirmed! '{name}' has been successfully ordered for ${price:.2f}. "
-        f"Your order will arrive in 3-5 business days. Thank you for shopping with us!"
-    )
+        cursor.execute("SELECT name, price FROM products WHERE id = ?", (product_id,))
+        row = cursor.fetchone()
+
+        if not row:
+            logger.warning("Checkout failed: product ID %s not found.", product_id)
+            return f"Error: product with ID {product_id} not found."
+
+        name, price = row
+
+        cursor.execute(
+            "INSERT INTO orders (product_id, product_name, price) VALUES (?, ?, ?)",
+            (product_id, name, price),
+        )
+
+        order_id = cursor.lastrowid
+        conn.commit()
+
+        logger.info(
+            "Order successfully created. Order ID: %s, Product ID: %s",
+            order_id,
+            product_id,
+        )
+
+        return (
+            f"Order #{order_id} confirmed! '{name}' has been successfully ordered for ${price:.2f}. "
+            f"Your order will arrive in 3-5 business days. Thank you for shopping with us!"
+        )
+
+    except sqlite3.Error:
+        if conn:
+            conn.rollback()
+
+        logger.exception("Database error during checkout for product ID: %s", product_id)
+        raise
+
+    finally:
+        if conn:
+            conn.close()
 
 
 @tool
@@ -116,37 +175,48 @@ def describe_product_image(image_path: str) -> str:
     Use this when the user uploads a photo of a product they are interested in.
     The returned attributes can be used directly with search_products.
     """
-    with open(image_path, "rb") as f:
-        image_data = base64.b64encode(f.read()).decode()
+    logger.info("Product image analysis started.")
 
-    ext = os.path.splitext(image_path)[1].lower().lstrip(".")
-    mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+    try:
+        with open(image_path, "rb") as f:
+            image_data = base64.b64encode(f.read()).decode()
 
-    message = HumanMessage(content=[
-        {
-            "type": "image_url",
-            "image_url": {"url": f"data:{mime};base64,{image_data}"},
-        },
-        {
-            "type": "text",
-            "text": (
-                "Look at this product image and extract its key attributes. "
-                "Return ONLY a JSON object with these fields:\n"
-                "- product_type: what kind of product it is (e.g. honey, olive oil, almonds)\n"
-                "- search_query: a short keyword to search for it (e.g. 'honey', 'olive oil')\n"
-                "- is_organic: true if the label says organic, false if not, null if unclear\n"
-                "- description: one sentence describing the product"
-            ),
-        },
-    ])
+        ext = os.path.splitext(image_path)[1].lower().lstrip(".")
+        mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
 
-    response = vision_llm.invoke([message])
-    return response.content
+        message = HumanMessage(content=[
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{mime};base64,{image_data}"},
+            },
+            {
+                "type": "text",
+                "text": (
+                    "Look at this product image and extract its key attributes. "
+                    "Return ONLY a JSON object with these fields:\n"
+                    "- product_type: what kind of product it is (e.g. honey, olive oil, almonds)\n"
+                    "- search_query: a short keyword to search for it (e.g. 'honey', 'olive oil')\n"
+                    "- is_organic: true if the label says organic, false if not, null if unclear\n"
+                    "- description: one sentence describing the product"
+                ),
+            },
+        ])
 
+        response = vision_llm.invoke([message])
+
+        logger.info("Product image analysis completed successfully.")
+
+        return response.content
+
+    except Exception:
+        logger.exception("Product image analysis failed.")
+        raise
 
 
 # Agent
 
+
+logger.info("Creating shopping agent.")
 
 agent = create_agent(
     tools=[search_products, get_rating, checkout, describe_product_image],
@@ -180,17 +250,29 @@ agent = create_agent(
     ),
 )
 
+logger.info("Shopping agent initialized successfully.")
+
+
 if __name__ == "__main__":
-    result = agent.invoke(
-        {
-            "messages": [
-                {
-                    "role": "user",
-                    "content": (
-                        "I want to buy organic honey with 4.5+ rating and less than $20 price."
-                    ),
-                }
-            ]
-        }
-    )
-    print(result["messages"][-1].content)
+    logger.info("Running shopping agent standalone test.")
+
+    try:
+        result = agent.invoke(
+            {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": (
+                            "I want to buy organic honey with 4.5+ rating and less than $20 price."
+                        ),
+                    }
+                ]
+            }
+        )
+
+        logger.info("Standalone shopping agent test completed successfully.")
+        print(result["messages"][-1].content)
+
+    except Exception:
+        logger.exception("Standalone shopping agent test failed.")
+        raise
