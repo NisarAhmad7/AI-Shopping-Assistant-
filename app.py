@@ -10,7 +10,7 @@ from shopping_agent import agent
 
 # Logging Configuration
 logging.basicConfig(
-    filename="alllog.log",
+    filename="all_log.log",
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
