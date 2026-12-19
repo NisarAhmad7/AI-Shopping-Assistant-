@@ -23,9 +23,15 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "store.db")
 
 logger.info("Initializing shopping agent.")
 
-llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
-vision_llm = ChatGroq(model="qwen/qwen3.6-27b", temperature=0)
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0
+)
 
+vision_llm = ChatGroq(
+    model="qwen/qwen3.8-27b",
+    temperature=0
+)
 
 # Tools
 
