@@ -1,9 +1,26 @@
+
 import os
 import tempfile
+import logging
 
 import streamlit as st
 
 from shopping_agent import agent
+
+
+# Logging Configuration
+logging.basicConfig(
+    filename="alllog.log",
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    encoding="utf-8",
+    filemode="a"
+)
+
+logger = logging.getLogger(__name__)
+
+logger.info("AI Shopping Assistant application started.")
 
 
 # Page config
@@ -28,23 +45,35 @@ with st.sidebar:
         st.image(uploaded_file, use_container_width=True)
 
     if uploaded_file and st.button("Find similar products", use_container_width=True):
-        suffix = os.path.splitext(uploaded_file.name)[1] or ".jpg"
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            tmp.write(uploaded_file.getvalue())
-            image_path = tmp.name
+        logger.info("Image search requested by user: %s", uploaded_file.name)
 
-        prompt = f"I uploaded a product image. Please analyze it and find similar products in the store. Image path: {image_path}"
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        st.session_state.pending_image = uploaded_file.name
-        st.rerun()
+        try:
+            suffix = os.path.splitext(uploaded_file.name)[1] or ".jpg"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                tmp.write(uploaded_file.getvalue())
+                image_path = tmp.name
+
+            prompt = f"I uploaded a product image. Please analyze it and find similar products in the store. Image path: {image_path}"
+            st.session_state.messages.append({"role": "user", "content": prompt})
+            st.session_state.pending_image = uploaded_file.name
+
+            logger.info("Product image saved successfully: %s", uploaded_file.name)
+
+            st.rerun()
+
+        except Exception:
+            logger.exception("Failed to process uploaded product image.")
 
 
 # Chat state
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+    logger.info("New chat session initialized.")
+
 
 # Render history — show a friendlier label for image-search messages
+
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         if msg["role"] == "user" and msg["content"].startswith("I uploaded a product image"):
@@ -63,8 +92,19 @@ if (
 ):
     with st.chat_message("assistant"):
         with st.spinner("Analyzing image and searching…"):
-            result = agent.invoke({"messages": st.session_state.messages})
-            response = result["messages"][-1].content.replace("`", "")
+            logger.info("Agent execution started for image search.")
+
+            try:
+                result = agent.invoke({"messages": st.session_state.messages})
+                response = result["messages"][-1].content.replace("`", "")
+
+                logger.info("Agent successfully completed image search.")
+
+            except Exception:
+                logger.exception("Agent execution failed during image search.")
+                st.error("An error occurred while analyzing the image.")
+                st.stop()
+
         st.markdown(response.replace("$", r"\$"))
 
     st.session_state.messages.append({"role": "assistant", "content": response})
@@ -75,14 +115,28 @@ if (
 # Text input
 
 if prompt := st.chat_input("e.g. I want organic honey under $15 with 4+ rating"):
+    logger.info("New text query received. Query length: %d characters.", len(prompt))
+
     st.session_state.messages.append({"role": "user", "content": prompt})
+
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
         with st.spinner("Thinking…"):
-            result = agent.invoke({"messages": st.session_state.messages})
-            response = result["messages"][-1].content.replace("`", "")
+            logger.info("Agent execution started for text query.")
+
+            try:
+                result = agent.invoke({"messages": st.session_state.messages})
+                response = result["messages"][-1].content.replace("`", "")
+
+                logger.info("Agent successfully completed text query.")
+
+            except Exception:
+                logger.exception("Agent execution failed during text query.")
+                st.error("An error occurred while processing your request.")
+                st.stop()
+
         st.markdown(response.replace("$", r"\$"))
 
     st.session_state.messages.append({"role": "assistant", "content": response})

@@ -20,9 +20,9 @@ llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
 vision_llm = ChatGroq(model="qwen/qwen3.6-27b", temperature=0)
 
 
-# ---------------------------------------------------------------------------
+
 # Tools
-# ---------------------------------------------------------------------------
+
 
 @tool
 def search_products(query: str, max_price: Optional[float] = None, is_organic: Optional[bool] = None) -> str:
@@ -144,9 +144,9 @@ def describe_product_image(image_path: str) -> str:
     return response.content
 
 
-# ---------------------------------------------------------------------------
+
 # Agent
-# ---------------------------------------------------------------------------
+
 
 agent = create_agent(
     tools=[search_products, get_rating, checkout, describe_product_image],
