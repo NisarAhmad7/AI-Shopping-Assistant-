@@ -1,10 +1,10 @@
-
 import base64
 import json
 import os
 import sqlite3
 import logging
 from typing import Optional
+from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
@@ -12,14 +12,14 @@ from langchain.tools import tool
 from langchain_core.messages import HumanMessage
 from langchain_groq import ChatGroq
 
-from reviews_api import get_product_rating
+from src.reviews_api import get_product_rating
 
 
 logger = logging.getLogger(__name__)
 
 load_dotenv()
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "store.db")
+DB_PATH = Path(__file__).resolve().parent.parent / "store.db"
 
 logger.info("Initializing shopping agent.")
 

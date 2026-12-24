@@ -5,7 +5,7 @@ import logging
 
 import streamlit as st
 
-from shopping_agent import agent
+from src.shopping_agent import agent
 
 
 # Logging Configuration

@@ -7,11 +7,12 @@ aggregated rating information for products.
 import sqlite3
 import os
 import logging
+from pathlib import Path
 
 
 logger = logging.getLogger(__name__)
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "store.db")
+DB_PATH = Path(__file__).resolve().parent.parent / "store.db"
 
 logger.info("Reviews API module initialized.")
 
