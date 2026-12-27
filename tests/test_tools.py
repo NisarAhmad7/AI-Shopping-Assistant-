@@ -3,7 +3,7 @@ import json
 import sqlite3
 
 import pytest
-import shopping_agent
+from src import shopping_agent
 
 
 @pytest.fixture

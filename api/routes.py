@@ -3,7 +3,7 @@ import sqlite3
 
 from fastapi import APIRouter, HTTPException
 
-from shopping_agent import agent
+from src.shopping_agent import agent
 from api.schemas import (
     ChatRequest,
     ChatResponse,

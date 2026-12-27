@@ -1,363 +1,307 @@
-# AI Shopping Assistant
+# 🛒 AI Shopping Assistant
 
-An intelligent AI-powered shopping assistant built with LangGraph, LangChain, and Large Language Models (LLMs).
+An AI-powered shopping assistant built with **LangChain, LangGraph, FastAPI, Streamlit, and SQLite**.
 
-The assistant helps users discover products, search using natural language, analyze product images, retrieve customer reviews, and place orders through an AI agent workflow backed by SQLite.
+Discover products through natural language or images, compare ratings, apply filters, and place orders through an AI agent.
+
+[![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688.svg)](https://fastapi.tiangolo.com/)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-Image-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/nisar77/ai-shopping-assistant)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## Live Demo
 
-- **Hugging Face Space:** https://huggingface.co/spaces/NisarZamani7/AI-Shopping-Assistant
-- **GitHub Repository:** https://github.com/NisarAhmad7/AI-Shopping-Assistant
-- **Demo Video:** https://drive.google.com/file/d/1LdJpClOr5oLWlwQG4uxdfFFhlZMPCB86/view?usp=sharing
-
----
+- [Hugging Face Space](https://huggingface.co/spaces/NisarZamani7/AI-Shopping-Assistant)
+- [Demo Video](https://drive.google.com/file/d/1LdJpClOr5oLWlwQG4uxdfFFhlZMPCB86/view?usp=sharing)
+- [Docker Hub Image](https://hub.docker.com/r/nisar77/ai-shopping-assistant)
+- [GitHub Actions](https://github.com/NisarAhmad7/AI-Shopping-Assistant/actions)
 
 ## Features
 
-- AI-powered shopping assistant using LangGraph and LangChain.
-- Natural language product search.
-- Product information retrieval from an SQLite database.
-- Customer review and rating retrieval.
-- Product image analysis using a Vision LLM.
-- Order processing through agent tools.
-- Streamlit user interface.
-- Command-line interface.
-- REST API built with FastAPI.
-- Interactive API documentation using Swagger UI.
-- Automated tests using Pytest.
+- Natural-language product search with price and organic filters.
+- Image-based product discovery using a vision LLM.
+- Customer ratings and review counts from SQLite.
+- Agent-based order creation following user confirmation instructions.
+- Streamlit chat interface with conversation history.
+- FastAPI REST API with interactive Swagger documentation.
+- Automated testing with Pytest and CI with GitHub Actions.
+- Application logging and Docker deployment.
 
----
-
-## Architecture
-
-The application uses a LangGraph agent to understand user requests and select the appropriate tools.
+## System Architecture
 
 ```text
-                 User
-                   |
-                   v
-          LangGraph AI Agent
-                   |
-          +--------+---------+
-          |        |         |
-          v        v         v
-     Search     Get Rating  Image Analysis
-     Products   Reviews     Vision LLM
-          |        |         |
-          +--------+---------+
-                   |
-                   v
-                Checkout
-                   |
-                   v
+                  User
+                    |
+          +---------+---------+
+          |                   |
+      Streamlit            FastAPI
+          |                   |
+          +---------+---------+
+                    |
+          LangChain / LangGraph Agent
+                    |
+       +------------+------------+
+       |            |            |
+    Product       Rating       Image
+     Search       Lookup      Analysis
+       |            |            |
+       +------------+------------+
+                    |
+            Order Confirmation
+                    |
+                 Checkout
+                    |
               SQLite Database
-          (Products, Reviews, Orders)
+           Products, Reviews, Orders
 ```
 
----
+## Agent Tools
 
-## Technologies Used
+| Tool | Purpose |
+|---|---|
+| `search_products()` | Search products by keyword, price, and organic status. |
+| `get_rating()` | Retrieve average ratings and review counts. |
+| `describe_product_image()` | Extract product attributes using a vision model. |
+| `checkout()` | Create an order in SQLite. |
 
-- Python 3.11
-- LangGraph
-- LangChain
-- LangChain Core
-- LangChain Community
-- LangChain OpenAI
-- Groq
-- FastAPI
-- Uvicorn
-- SQLite
-- OpenAI Vision / Compatible Vision LLM
-- Pillow
-- Streamlit
-- Pytest
-- Python Dotenv
-- Docker
+## Technology Stack
 
----
+| Category | Technologies |
+|---|---|
+| Language | Python 3.11 |
+| AI Agent | LangChain, LangGraph |
+| LLM Provider | Groq |
+| Vision | Multimodal LLM |
+| Backend | FastAPI, Uvicorn, Pydantic |
+| Frontend | Streamlit |
+| Database | SQLite |
+| Testing | Pytest |
+| Deployment | Docker Hub, Hugging Face Spaces |
+| CI | GitHub Actions |
+| Logging | Python Logging |
 
 ## Project Structure
 
 ```text
 AI-Shopping-Assistant/
-│
 ├── api/
-│   └── main.py
-│
+│   ├── main.py
+│   ├── routes.py
+│   └── schemas.py
+├── src/
+│   ├── shopping_agent.py
+│   └── reviews_api.py
 ├── tests/
 │   └── test_*.py
-│
 ├── assets/
 │   ├── api-docs.png
 │   ├── api-response.png
 │   ├── pytest-results.png
 │   └── product-image.png
-│
+├── reports/
+│   └── quality-report.md
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── app.py
-├── main.py
-├── graph.py
-├── tools.py
-├── database.py
-├── reviews.py
-├── prompts.py
-│
 ├── store.db
 ├── Dockerfile
 ├── requirements.txt
+├── .env.example
 ├── .gitignore
-├── .env
+├── LICENSE
 └── README.md
 ```
 
----
+## Product Image Search
 
-## AI Agent Tools
+Upload a product image to extract its attributes and search for similar products in the store.
 
-The LangGraph agent uses different tools to handle shopping-related tasks.
-
-| Tool | Description |
-|---|---|
-| `search_products()` | Searches for products in the database. |
-| `get_rating()` | Retrieves customer ratings and reviews. |
-| `describe_product_image()` | Analyzes uploaded product images using a Vision LLM. |
-| `checkout()` | Processes customer orders. |
-
----
-
-## Product Image Analysis
-
-The assistant can analyze uploaded product images using a Vision LLM to understand and describe products.
-
-![Product Image Analysis](assets/product-image.png)
-
----
+![Product image search](images/product-image.png)
 
 ## FastAPI REST API
 
-The project includes a REST API built with FastAPI, allowing other applications to interact with the AI Shopping Assistant.
-
-### API Features
-
-- Product retrieval.
-- AI-powered chat endpoint.
-- Health check endpoint.
-- Interactive Swagger API documentation.
-- Request validation using Pydantic.
-- Automated API and function testing.
-
-### Available Endpoints
-
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | API welcome message. |
-| GET | `/health` | Checks API health. |
-| GET | `/products` | Retrieves available products. |
-| POST | `/chat` | Sends a message to the AI assistant. |
+| GET | `/` | API welcome message |
+| GET | `/health` | Check API health |
+| GET | `/products` | Retrieve available products |
+| POST | `/chat` | Send a message to the AI agent |
+| GET | `/docs` | Open Swagger UI |
 
-### API Documentation
-
-FastAPI automatically generates interactive API documentation using Swagger UI.
-
-Local documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-![FastAPI Swagger UI](images/api_image.png)
-
-### API Response
-
-![FastAPI API Response](images/api_image_2.png)
-
-### Example Chat Request
-
-**POST `/chat`**
-
-Request:
-
-```json
-{
-  "message": "Find me a laptop",
-  "messages": []
-}
-```
-
-Example response structure:
-
-```json
-{
-  "response": "AI assistant response"
-}
-```
-
----
-
-## Automated Testing
-
-The project includes automated tests using Pytest to check application functions and API behavior.
-
-### Run Tests
-
-Install Pytest:
-
-```bash
-pip install pytest
-```
-
-Run all tests:
-
-```bash
-python -m pytest
-```
-
-Run tests with detailed output:
-
-```bash
-python -m pytest -v
-```
-
-### Test Results
-
-![Pytest Test Results](images/test.png)
-
----
-
-## Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/NisarAhmad7/AI-Shopping-Assistant.git
-```
-
-### 2. Navigate to the Project
-
-```bash
-cd AI-Shopping-Assistant
-```
-
-### 3. Create a Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-### 4. Activate the Virtual Environment
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 5. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Environment Variables
-
-Create a `.env` file in the project root and configure your API keys:
-
-```env
-OPENAI_API_KEY=your_openai_api_key
-GROQ_API_KEY=your_groq_api_key
-```
-
-Use the API keys required by your configured LLM and Vision models.
-
----
-
-## Database Setup
-
-Initialize the SQLite database:
-
-```bash
-python database.py
-```
-
-The database is used to store product information, customer reviews, and orders.
-
----
-
-## Running the Application
-
-### Streamlit Interface
-
-```bash
-streamlit run app.py
-```
-
-### Command-Line Interface
-
-```bash
-python main.py
-```
-
-### FastAPI Server
-
-Start the API server:
+Start the API:
 
 ```bash
 python -m uvicorn api.main:app --reload
 ```
 
-Open the interactive API documentation:
+Open [Swagger UI](http://127.0.0.1:8000/docs).
 
-```text
-http://127.0.0.1:8000/docs
+![Swagger UI](images/api-docs.png)
+
+### Example Chat Request
+
+`POST /chat`
+
+```json
+{
+  "message": "Find organic honey under $20",
+  "messages": []
+}
 ```
 
----
+Example response:
 
-## Docker
+```json
+{
+  "response": "Here are the matching products..."
+}
+```
 
-Build the Docker image:
+![API response](images/api-response.png)
+
+## Automated Testing
+
+Pytest tests product search using an isolated temporary SQLite database.
+
+- Keyword search.
+- Maximum price filtering.
+- Organic product filtering.
+- Combined filters.
+- Empty search results.
+
+Run the tests:
+
+```bash
+python -m pytest -v
+```
+
+![Pytest results](images/pytest-results.png)
+
+## GitHub Actions
+
+The CI workflow automates test execution on GitHub Actions.
+![GitHub Actions run](images/github-actions.png) -->
+
+[View workflow runs](https://github.com/NisarAhmad7/AI-Shopping-Assistant/actions)
+
+## Engineering Report
+
+[View the engineering and test report](reports/report.md) for testing, API verification, logging, deployment, and planned improvements.
+
+## Application Logging
+
+The Streamlit application writes logs to `all_log.log` with timestamps, severity levels, module names, and messages.
+
+Events include product searches, image analysis, agent execution, rating retrieval, order creation, and errors.
+
+Example:
+
+```text
+2026-12-27 10:00:00 | INFO | __main__ | AI Shopping Assistant application started.
+```
+
+## Docker Deployment
+![Docker Hub repository](images/dockerhub.png) -->
+
+### Option 1: Pull from Docker Hub
+
+```bash
+docker pull nisar77/ai-shopping-assistant:latest
+```
+
+Create a `.env` file with your Groq API key:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+Run the container:
+
+```bash
+docker run --env-file .env -p 8501:8501 nisar77/ai-shopping-assistant:latest
+```
+
+Open [http://localhost:8501](http://localhost:8501).
+
+[View image on Docker Hub](https://hub.docker.com/r/nisar77/ai-shopping-assistant)
+
+### Option 2: Build Locally
 
 ```bash
 docker build -t ai-shopping-assistant .
+docker run --env-file .env -p 8501:8501 ai-shopping-assistant
 ```
 
-Run the Streamlit application:
+## Local Installation
 
 ```bash
-docker run -p 8501:8501 ai-shopping-assistant
+git clone https://github.com/NisarAhmad7/AI-Shopping-Assistant.git
+cd AI-Shopping-Assistant
+python -m venv .venv
 ```
 
-Open the application:
+Activate the environment on Windows PowerShell:
 
-```text
-http://localhost:8501
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
----
+On Linux or macOS:
 
-## Example Questions
+```bash
+source .venv/bin/activate
+```
 
-- Find me a laptop under $1,000.
-- Show me the available smartphones.
-- What are the ratings for this product?
-- Analyze this uploaded product image.
-- I want to purchase this product.
+Install dependencies:
 
----
+```bash
+pip install -r requirements.txt
+```
+
+Create a `.env` file in the project root:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+Never commit API keys or `.env` to GitHub.
+
+Run Streamlit:
+
+```bash
+streamlit run app.py
+```
+
+Or run the REST API:
+
+```bash
+python -m uvicorn api.main:app --reload
+```
+
+## Example Queries
+
+- Find organic honey under $20.
+- Show me products with a rating above 4.5.
+- Find products similar to this uploaded image.
+- Show me the rating for product ID 1.
+- I would like to order the first product.
 
 ## Future Improvements
 
-- Add user authentication.
-- Improve product recommendation capabilities.
-- Add payment gateway integration.
-- Expand automated test coverage.
-- Improve API deployment and monitoring.
-- Add more advanced multi-agent workflows.
-
----
+- User authentication and order history.
+- Expanded API and agent testing.
+- Payment gateway integration.
+- Improved product recommendations.
+- Production monitoring and log rotation.
+- Enforce order confirmation in application code.
 
 ## License
 
-This project is open-source and available under the MIT License.
+This project is available under the MIT License.
+
+## Author
+
+Built by [Nisar Ahmad Zamani](https://github.com/NisarAhmad7).
+
+If you find this project useful, consider giving it a star.
