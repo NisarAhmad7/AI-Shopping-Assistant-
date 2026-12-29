@@ -12,7 +12,7 @@ Discover products through natural language or images, compare ratings, apply fil
 ## Live Demo
 
 - [Hugging Face Space](https://huggingface.co/spaces/NisarZamani7/AI-Shopping-Assistant)
-- [Demo Video](https://drive.google.com/file/d/1LdJpClOr5oLWlwQG4uxdfFFhlZMPCB86/view?usp=sharing)
+- [Demo Video](https://drive.google.com/file/d/1LdJpClOr5oLWlwQG4uxdfFFhlZMPCB86/view?usp=drive_link)
 - [Docker Hub Image](https://hub.docker.com/r/nisar77/ai-shopping-assistant)
 - [GitHub Actions](https://github.com/NisarAhmad7/AI-Shopping-Assistant/actions)
 
